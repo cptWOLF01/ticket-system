@@ -3,6 +3,8 @@
 
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
+// Prisma Client configuration.
+
 generator client {
   provider            = "prisma-client"
   output              = "../src/generated/prisma"
@@ -10,24 +12,77 @@ generator client {
   importFileExtension = "ts"
 }
 
+// PostgreSQL database configuration.
 datasource db {
   provider = "postgresql"
 }
 
-
+// Existing User model.
 model User {
   id           Int      @id @default(autoincrement())
   name         String
   email        String   @unique
   passwordHash String
-  phone        String   @unique
+  phone        String?   @unique
   role         Role     @default(USER)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  // One organizer can create multiple events.
+
+  organizedEvents Event[]
 }
 
+// Existing user roles.
 enum Role {
   USER
   ORGANIZER
   ADMIN
+}
+
+// Event publication status.
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+// Stores event information.
+model Event {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String?
+  venue       String
+  startsAt    DateTime
+  endsAt      DateTime?
+  status      EventStatus @default(DRAFT)
+
+  // Connects the event to its organizer.
+  organizerId Int
+  organizer   User @relation(fields: [organizerId], references: [id])
+
+  // One event can have multiple seats.
+  seats Seat[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Helps event listing and filtering.
+  @@index([startsAt])
+  @@index([status, startsAt])
+}
+
+// Stores individual seats for an event.
+model Seat {
+  id         Int    @id @default(autoincrement())
+  label      String
+  pricePaise Int
+
+  // Connects each seat to its event.
+  eventId Int
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  // Prevents duplicate seat labels within one event.
+  @@unique([eventId, label])
+  @@index([eventId])
 }

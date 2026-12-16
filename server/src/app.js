@@ -3,7 +3,11 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 
+//import auth login, registration routes
 import authRoutes from "./routes/auth.routes.js";
+
+// Import event routes.
+import eventRoutes from "./routes/event.routes.js";
 
 const app = express();
 
@@ -20,6 +24,9 @@ app.use(express.json());
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+
+// Handle all event-related API requests.
+app.use("/api/events", eventRoutes);
 
 
 
